@@ -1,43 +1,52 @@
-import { expedition } from './run/expedition_state.js';
-import { perform } from './run/actions.js';
-import { score } from './run/score.js';
-import { shotState } from './shots/shot_state.js';
-import { render } from './ui/render_2d.js';
-import { bindInput } from './ui/input.js';
-import { savedBest,saveBest } from './ui/record_store.js';
-import { announce } from './ui/announce.js';
-import { frameLoop } from './ui/frame_loop.js';
+import { STAGE_H, STAGE_W } from './config/constants.js';
+import { createAnimClock } from './core/clock.js';
+import { createGameState } from './sim/gameState.js';
+import { stepSimulation } from './sim/stepLoop.js';
+import { updateCamera } from './art/camera.js';
+import { bindKeyboard } from './input/keyboard.js';
+import { bindPointer } from './input/pointer.js';
+import { parseBootQuery, applyShotPreset } from './shots/shotDirector.js';
+import { renderFrame } from './shots/renderScene.js';
 
-const canvas=document.querySelector('#game');
-const status=document.querySelector('#status');
-const view={ctx:canvas.getContext('2d',{alpha:false}),hit:[]};
-const params=new URLSearchParams(location.search);
-const seed=Number(params.get('seed')) >>> 0 || 41;
-const shot=Number(params.get('shot'));
-let state=[1,2,3,4].includes(shot) ? shotState(shot,seed) : expedition(seed);
-if (!state.shot) state.previousBest=savedBest();
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+canvas.width = STAGE_W;
+canvas.height = STAGE_H;
 
-function dispatch(action,value) {
-  if (state.shot) return;
-  if (action==='restart') {
-    state=expedition(seed);
-    state.previousBest=savedBest();
-  } else {
-    const active=state.status==='active';
-    perform(state,action,value);
-    if (active && state.best && state.mode==='ledger') saveBest(score(state));
+const boot = parseBootQuery();
+let state = createGameState(boot.seed);
+const clock = createAnimClock();
+
+if (boot.shot) {
+  applyShotPreset(state, boot.shot);
+  clock.setStatic(2.4);
+} else {
+  updateCamera(state, 1, true);
+}
+
+function restartExpedition(toMenu = false) {
+  state = createGameState(boot.seed);
+  state.screen = toMenu ? 'menu' : 'playing';
+  updateCamera(state, 1, true);
+}
+
+bindKeyboard(() => state, restartExpedition);
+bindPointer(canvas, () => state, restartExpedition);
+
+// Expose read-only inspection hook for playtesting & verification
+window.__SOLAR_PLOW__ = {
+  getState: () => state,
+};
+
+function frame(nowMs) {
+  const { dt, elapsed } = clock.step(nowMs);
+  if (!boot.shot) {
+    stepSimulation(state, dt, elapsed);
+    updateCamera(state, dt, false);
   }
-  render(view,state,performance.now());
-  announce(status,state);
+  renderFrame(ctx, state, boot.shot ? 2.4 : elapsed);
+  requestAnimationFrame(frame);
 }
 
-function animate(time) {
-  if (state.mode==='menu' || state.mode==='flight') render(view,state,time);
-}
-
-render(view,state,0);
-announce(status,state);
-if (!state.shot) {
-  bindInput(canvas,view,()=>state,dispatch);
-  frameLoop(canvas,animate);
-}
+renderFrame(ctx, state, 2.4);
+requestAnimationFrame(frame);

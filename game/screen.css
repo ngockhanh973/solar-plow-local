@@ -1,6 +1,0 @@
-* { box-sizing: border-box; }
-body { margin: 0; background: radial-gradient(ellipse at 30% 10%, #f5dfb6, #adcdd8); min-height: 100dvh; display: grid; place-items: center; }
-canvas { display: block; width: min(100vw, 266.6667dvh); height: auto; touch-action: manipulation; }
-canvas:focus-visible { outline: 3px solid #125974; outline-offset: -3px; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-canvas { content-visibility: auto; contain-intrinsic-size: 1280px 480px; aspect-ratio: 8 / 3; }

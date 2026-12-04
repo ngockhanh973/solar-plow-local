@@ -1,0 +1,22 @@
+import { FISSURE_SHIFT_HOURS } from '../../config/constants.js';
+import { ICE_STATE } from './sectorState.js';
+
+export function nextFissureShiftHour(clockHours) {
+  return (Math.floor(clockHours / FISSURE_SHIFT_HOURS + 1e-6) + 1) * FISSURE_SHIFT_HOURS;
+}
+
+export function applyFissureShifts(sectors, prevHours, nextHours) {
+  const prevCycle = Math.floor(prevHours / FISSURE_SHIFT_HOURS + 1e-6);
+  const nextCycle = Math.floor(nextHours / FISSURE_SHIFT_HOURS + 1e-6);
+  const shifted = nextCycle > prevCycle;
+  const activePhase = nextCycle % 3;
+  const upcomingPhase = (nextCycle + 1) % 3;
+
+  for (const s of sectors) {
+    s.fissureForecast = (s.shiftPhase === upcomingPhase);
+    if (!shifted) continue;
+    if (s.buoyed || s.state === ICE_STATE.MELTED) continue;
+    s.state = (s.shiftPhase === activePhase) ? ICE_STATE.FISSURE : ICE_STATE.THICK;
+  }
+  return shifted;
+}
