@@ -1,4 +1,5 @@
 import { REFREEZE_HOURS } from '../config/constants.js';
+import { round1 } from '../core/math.js';
 import { computeRackModifiers } from '../modules/moduleStats.js';
 import { evaluateRefreezes } from '../world/sectors/refreezeEngine.js';
 import { pushFieldLog } from './fieldLog.js';
@@ -7,7 +8,7 @@ export function recordWakeMelt(state, sector, meters) {
   const mods = computeRackModifiers(state.rack);
   const refreezeWindow = REFREEZE_HOURS + mods.refreezeBonus;
   sector.meltedAt = state.clockHours;
-  sector.refreezeAt = sector.buoyed ? null : state.clockHours + refreezeWindow;
+  sector.refreezeAt = sector.buoyed ? null : round1(state.clockHours + refreezeWindow);
   state.metersMelted += meters;
   state.wakeHistory.push({
     sectorId: sector.id,

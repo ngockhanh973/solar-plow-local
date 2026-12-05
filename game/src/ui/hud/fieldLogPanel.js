@@ -1,4 +1,4 @@
-import { nextFissureShiftHour } from '../../world/sectors/fissureCycle.js';
+import { hoursUntilFissureShift } from '../../world/sectors/fissureCycle.js';
 import { drawTexturedPanel } from '../primitives/panel.js';
 
 export function drawFieldLogPanel(ctx, state) {
@@ -23,8 +23,7 @@ export function drawFieldLogPanel(ctx, state) {
   ctx.fillText('FIELD LOG · RING TELEMETRY', x + 14, y + 12, w - 28);
 
   // Next Fissure Shift countdown strip
-  const nextShift = nextFissureShiftHour(state.clockHours);
-  const shiftLeft = Math.max(0, nextShift - state.clockHours);
+  const shiftLeft = hoursUntilFissureShift(state.clockHours);
   ctx.fillStyle = 'rgba(24,102,132,0.14)';
   ctx.fillRect(x + 12, y + 40, w - 24, 28);
   ctx.fillStyle = '#12546e';

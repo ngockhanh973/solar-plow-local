@@ -13,6 +13,7 @@ import { handleMenuKey } from '../game/src/input/menuInput.js';
 import { handlePlayKey } from '../game/src/input/playInput.js';
 import { handleRouteKey } from '../game/src/input/routeInput.js';
 import { ICE_STATE } from '../game/src/world/sectors/sectorState.js';
+import { hoursUntilFissureShift } from '../game/src/world/sectors/fissureCycle.js';
 
 const DIAGNOSTIC_RE = /^WAKE FROZE AT SECTOR \d+ — BUOY NOT ANCHORED BY HOUR \d+, FORECAST WARNED 2H AHEAD — LAST SAFE CHANCE: ANCHOR BUOY AT SECTOR \d+$/;
 
@@ -103,4 +104,19 @@ test('full expedition loop via keyboard handlers reaches Eclipse Debrief cleanly
   assert.ok(ledger.metersMelted > 0);
   assert.ok(['S', 'A', 'B', 'C', 'D'].includes(ledger.rank));
   assert.match(ledger.diagnostic, DIAGNOSTIC_RE);
+});
+
+test('fissure shift countdown and wake refreezeAt stay free of float drift and keep wakeHistory synced', () => {
+  assert.equal(hoursUntilFissureShift(0.0), 2.0);
+  assert.equal(hoursUntilFissureShift(0.7), 1.3);
+  assert.equal(hoursUntilFissureShift(1.8), 0.2);
+  assert.equal(hoursUntilFissureShift(2.0), 2.0);
+
+  const s = createGameState(41);
+  s.screen = 'playing';
+  s.clockHours = 0.7;
+  assert.equal(executeSteerMove(s, 1, 0), true);
+  const sec = s.world.sectors[4];
+  assert.equal(sec.refreezeAt, Math.round(sec.refreezeAt * 10) / 10);
+  assert.equal(s.wakeHistory[s.wakeHistory.length - 1].sectorId, 5);
 });

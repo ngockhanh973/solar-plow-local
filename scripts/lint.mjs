@@ -36,6 +36,11 @@ for (const f of tree.files) {
     fail(`Offline purity violation (external URL) in game/${f.path}`);
   }
 
+  // Enforce domain boundary caught in ablation eval: UI must use hoursUntilFissureShift(), not raw subtraction
+  if (f.path.startsWith('src/ui/') && /nextFissureShiftHour\s*\(/.test(src)) {
+    fail(`UI countdown duplication in game/${f.path}: use hoursUntilFissureShift() from world/sectors/fissureCycle.js`);
+  }
+
   if (f.path.endsWith('.js')) {
     try {
       execFileSync(process.execPath, ['--check', full], { stdio: 'pipe' });

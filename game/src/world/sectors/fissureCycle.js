@@ -1,8 +1,13 @@
 import { FISSURE_SHIFT_HOURS } from '../../config/constants.js';
+import { round1 } from '../../core/math.js';
 import { ICE_STATE } from './sectorState.js';
 
 export function nextFissureShiftHour(clockHours) {
   return (Math.floor(clockHours / FISSURE_SHIFT_HOURS + 1e-6) + 1) * FISSURE_SHIFT_HOURS;
+}
+
+export function hoursUntilFissureShift(clockHours) {
+  return Math.max(0, round1(nextFissureShiftHour(clockHours) - clockHours));
 }
 
 export function applyFissureShifts(sectors, prevHours, nextHours) {
