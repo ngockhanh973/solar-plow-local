@@ -16,7 +16,11 @@ export function applyFissureShifts(sectors, prevHours, nextHours) {
     s.fissureForecast = (s.shiftPhase === upcomingPhase);
     if (!shifted) continue;
     if (s.buoyed || s.state === ICE_STATE.MELTED) continue;
-    s.state = (s.shiftPhase === activePhase) ? ICE_STATE.FISSURE : ICE_STATE.THICK;
+    if (s.shiftPhase === activePhase) {
+      s.state = ICE_STATE.FISSURE;
+    } else if (s.state !== ICE_STATE.REFROZEN) {
+      s.state = ICE_STATE.THICK;
+    }
   }
   return shifted;
 }
